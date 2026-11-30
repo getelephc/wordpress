@@ -23,7 +23,7 @@ The [fixture directory](../../elephc/full-source/fixtures/) supplies:
 - A single-site configuration using the bundled default theme and English locale,
   without installed plugins or a shared database.
 - In-memory SQLite containing site options and empty taxonomy tables. The HTTP
-  entry adds three published posts to the otherwise empty post table per request.
+  entry adds four published posts to the otherwise empty post table per request.
   Original SQL and theme-style queries execute against this finite environment.
 - Checked views for original class contracts and finite native reflection,
   property and constant inventories. Unknown metadata paths fail explicitly.
@@ -34,9 +34,9 @@ The [fixture directory](../../elephc/full-source/fixtures/) supplies:
   throw instead of returning invented values.
 
 The source, fixture and metadata hashes are verified during preparation. Original
-files under `upstream/` are never edited. Required Elephc compiler changes are in
-[`wordpress-main.patch`](../../patches/compiler/wordpress-main.patch); complete
-WordPress compatibility changes are in [`patches/full-source/`](../../patches/full-source/README.md).
+files under `upstream/` are never edited. Elephc v0.27.10 supplies the compiler
+fixes upstream. Complete WordPress compatibility changes are in
+[`patches/full-source/`](../../patches/full-source/README.md).
 
 ## Bounded native replacements
 

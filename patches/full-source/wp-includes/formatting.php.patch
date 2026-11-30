@@ -257,11 +257,9 @@
 +			\wp_aot_array_push( $stack,array( $tag ));
  		} elseif ( end( $stack ) === $tag ) {
 -			array_pop( $stack );
--		}
--	}
 +			\wp_aot_array_pop( $stack );
-+		}
-+	}
+ 		}
+ 	}
 +	return null;
  }
  
@@ -994,13 +992,12 @@
  	// Remove HTML entities.
 -	$title = preg_replace( '/&.+?;/', '', $title );
 -	$title = str_replace( '.', '-', $title );
--
++	$title = \wp_aot_preg_replace( '/&.+?;/', '', $title );
++	$title = \wp_aot_str_replace( '.', '-', $title );
+ 
 -	$title = preg_replace( '/[^%a-z0-9 _-]/', '', $title );
 -	$title = preg_replace( '/\s+/', '-', $title );
 -	$title = preg_replace( '|-+|', '-', $title );
-+	$title = \wp_aot_preg_replace( '/&.+?;/', '', $title );
-+	$title = \wp_aot_str_replace( '.', '-', $title );
-+
 +	$title = \wp_aot_preg_replace( '/[^%a-z0-9 _-]/', '', $title );
 +	$title = \wp_aot_preg_replace( '/\s+/', '-', $title );
 +	$title = \wp_aot_preg_replace( '|-+|', '-', $title );
@@ -1452,11 +1449,10 @@
  			 */
  
 -			$ret = preg_replace_callback( $url_clickable, '_make_url_clickable_cb', $ret );
--
++			$ret = \wp_aot_preg_replace_callback( $url_clickable, '_make_url_clickable_cb', $ret );
+ 
 -			$ret = preg_replace_callback( '#([\s>])((www|ftp)\.[\w\\x80-\\xff\#$%&~/.\-;:=,?@\[\]+]+)#is', '_make_web_ftp_clickable_cb', $ret );
 -			$ret = preg_replace_callback( '#([\s>])([.0-9a-z_+-]+)@(([0-9a-z-]+\.)+[0-9a-z]{2,})#i', '_make_email_clickable_cb', $ret );
-+			$ret = \wp_aot_preg_replace_callback( $url_clickable, '_make_url_clickable_cb', $ret );
-+
 +			$ret = \wp_aot_preg_replace_callback( '#([\s>])((www|ftp)\.[\w\\x80-\\xff\#$%&~/.\-;:=,?@\[\]+]+)#is', '_make_web_ftp_clickable_cb', $ret );
 +			$ret = \wp_aot_preg_replace_callback( '#([\s>])([.0-9a-z_+-]+)@(([0-9a-z-]+\.)+[0-9a-z]{2,})#i', '_make_email_clickable_cb', $ret );
  
@@ -2542,16 +2538,20 @@
  }
  
  /**
-@@ -5237,7 +5326,7 @@
+@@ -5237,8 +5326,10 @@
   * @param string $input_string The string to be parsed.
   * @param array  $result       Variables will be stored in this array.
   */
 -function wp_parse_str( $input_string, &$result ) {
+-	parse_str( (string) $input_string, $result );
 +function wp_parse_str( mixed $input_string, mixed &$result ): mixed {
- 	parse_str( (string) $input_string, $result );
++	$parsed = array();
++	parse_str( (string) $input_string, $parsed );
++	$result = $parsed;
  
  	/**
-@@ -5248,6 +5337,7 @@
+ 	 * Filters the array of variables derived from a parsed string.
+@@ -5248,6 +5339,7 @@
  	 * @param array $result The array populated with variables.
  	 */
  	$result = apply_filters( 'wp_parse_str', $result );
@@ -2559,7 +2559,7 @@
  }
  
  /**
-@@ -5260,8 +5350,9 @@
+@@ -5260,8 +5352,9 @@
   * @param string $content Text to be converted.
   * @return string Converted text.
   */
@@ -2571,7 +2571,7 @@
  }
  
  /**
-@@ -5272,11 +5363,12 @@
+@@ -5272,11 +5365,12 @@
   * @param string[] $matches Populated by matches to preg_replace.
   * @return string The text returned after esc_html if needed.
   */
@@ -2585,7 +2585,7 @@
  }
  
  /**
-@@ -5292,7 +5384,7 @@
+@@ -5292,7 +5386,7 @@
   * @param string[]       $allowed_protocols Array of allowed URL protocols.
   * @return string Filtered text to run through KSES.
   */
@@ -2594,7 +2594,7 @@
  	/*
  	 * `filter_block_content` is expected to call `wp_kses`. Temporarily remove
  	 * the filter to avoid recursion.
-@@ -5302,6 +5394,7 @@
+@@ -5302,6 +5396,7 @@
  	add_filter( 'pre_kses', 'wp_pre_kses_block_attributes', 10, 3 );
  
  	return $content;
@@ -2602,7 +2602,7 @@
  }
  
  /**
-@@ -5317,7 +5410,7 @@
+@@ -5317,7 +5412,7 @@
   * @param mixed  ...$args Arguments to be formatted into the $pattern string.
   * @return string The formatted string.
   */
@@ -2611,7 +2611,7 @@
  	$len       = strlen( $pattern );
  	$start     = 0;
  	$result    = '';
-@@ -5347,10 +5440,10 @@
+@@ -5347,10 +5442,10 @@
  		// Fragment has a specifier.
  		if ( '%' === $pattern[ $start ] ) {
  			// Find numbered arguments or take the next one in order.
@@ -2624,7 +2624,7 @@
  			} else {
  				$arg = $args[ $arg_index ] ?? '';
  				++$arg_index;
-@@ -5381,6 +5474,7 @@
+@@ -5381,6 +5476,7 @@
  	}
  
  	return $result;
@@ -2632,7 +2632,7 @@
  }
  
  /**
-@@ -5396,7 +5490,7 @@
+@@ -5396,7 +5492,7 @@
   * @param array  $args    List items to prepend to the content and replace '%l'.
   * @return string Localized list items and rest of the content.
   */
@@ -2641,7 +2641,7 @@
  	// Not a match.
  	if ( ! str_starts_with( $pattern, '%l' ) ) {
  		return $pattern;
-@@ -5431,15 +5525,15 @@
+@@ -5431,15 +5527,15 @@
  	);
  
  	$args   = (array) $args;
@@ -2660,7 +2660,7 @@
  		--$i;
  		if ( 0 === $i ) {
  			$result .= $l['between_last_two'] . $arg;
-@@ -5449,6 +5543,7 @@
+@@ -5449,6 +5545,7 @@
  	}
  
  	return $result . substr( $pattern, 2 );
@@ -2668,7 +2668,7 @@
  }
  
  /**
-@@ -5465,7 +5560,7 @@
+@@ -5465,7 +5562,7 @@
   * @param string $more  Optional. What to append if $str needs to be trimmed. Defaults to empty string.
   * @return string The excerpt.
   */
@@ -2677,7 +2677,7 @@
  	if ( null === $more ) {
  		$more = '';
  	}
-@@ -5474,13 +5569,14 @@
+@@ -5474,13 +5571,14 @@
  	$excerpt = mb_substr( $str, 0, $count );
  
  	// Remove part of an entity at the end.
@@ -2693,7 +2693,7 @@
  }
  
  /**
-@@ -5498,11 +5594,12 @@
+@@ -5498,11 +5596,12 @@
   * @param string[] $attrs   The attributes which should be processed.
   * @return string The processed content.
   */
@@ -2708,7 +2708,7 @@
  }
  
  /**
-@@ -5516,15 +5613,16 @@
+@@ -5516,15 +5615,16 @@
   * @param string $m The matched link.
   * @return string The processed link.
   */
@@ -2727,7 +2727,7 @@
  }
  
  /**
-@@ -5544,11 +5642,12 @@
+@@ -5544,11 +5644,12 @@
   * @param string[] $tags    An array of tags to apply to.
   * @return string The processed content.
   */
@@ -2742,7 +2742,7 @@
  }
  
  /**
-@@ -5562,11 +5661,12 @@
+@@ -5562,11 +5663,12 @@
   * @param string $m The matched link.
   * @return string The processed link.
   */
@@ -2757,7 +2757,7 @@
  }
  
  /**
-@@ -5577,11 +5677,12 @@
+@@ -5577,11 +5679,12 @@
   * @param string $str The string to normalize.
   * @return string The normalized string.
   */
@@ -2773,7 +2773,7 @@
  }
  
  /**
-@@ -5597,7 +5698,7 @@
+@@ -5597,7 +5700,7 @@
   * @param bool   $remove_breaks Optional. Whether to remove left over line breaks and white space chars
   * @return string The processed string.
   */
@@ -2782,7 +2782,7 @@
  	if ( is_null( $text ) ) {
  		return '';
  	}
-@@ -5625,14 +5726,15 @@
+@@ -5625,14 +5728,15 @@
  		return '';
  	}
  
@@ -2800,7 +2800,7 @@
  }
  
  /**
-@@ -5653,7 +5755,7 @@
+@@ -5653,7 +5757,7 @@
   * @param string $str String to sanitize.
   * @return string Sanitized string.
   */
@@ -2809,7 +2809,7 @@
  	$filtered = _sanitize_text_fields( $str, false );
  
  	/**
-@@ -5665,6 +5767,7 @@
+@@ -5665,6 +5769,7 @@
  	 * @param string $str      The string prior to being sanitized.
  	 */
  	return apply_filters( 'sanitize_text_field', $filtered, $str );
@@ -2817,7 +2817,7 @@
  }
  
  /**
-@@ -5681,7 +5784,7 @@
+@@ -5681,7 +5786,7 @@
   * @param string $str String to sanitize.
   * @return string Sanitized string.
   */
@@ -2826,7 +2826,7 @@
  	$filtered = _sanitize_text_fields( $str, true );
  
  	/**
-@@ -5693,6 +5796,7 @@
+@@ -5693,6 +5798,7 @@
  	 * @param string $str      The string prior to being sanitized.
  	 */
  	return apply_filters( 'sanitize_textarea_field', $filtered, $str );
@@ -2834,7 +2834,7 @@
  }
  
  /**
-@@ -5705,7 +5809,7 @@
+@@ -5705,7 +5811,7 @@
   * @param bool   $keep_newlines Optional. Whether to keep newlines. Default: false.
   * @return string Sanitized string.
   */
@@ -2843,7 +2843,7 @@
  	if ( is_object( $str ) || is_array( $str ) ) {
  		return '';
  	}
-@@ -5723,27 +5827,28 @@
+@@ -5723,27 +5829,28 @@
  		 * Use HTML entities in a special case to make sure that
  		 * later newline stripping stages cannot lead to a functional tag.
  		 */
@@ -2877,7 +2877,7 @@
  }
  
  /**
-@@ -5755,8 +5860,9 @@
+@@ -5755,8 +5862,9 @@
   * @param string $suffix If the filename ends in suffix this will also be cut off.
   * @return string The base name of the given path.
   */
@@ -2889,7 +2889,7 @@
  }
  
  // phpcs:disable WordPress.WP.CapitalPDangit.MisspelledInComment,WordPress.WP.CapitalPDangit.MisspelledInText,WordPress.NamingConventions.ValidFunctionName.FunctionNameInvalid -- 8-)
-@@ -5770,22 +5876,24 @@
+@@ -5770,22 +5878,24 @@
   * @param string $text The text to be modified.
   * @return string The modified text.
   */
@@ -2918,7 +2918,7 @@
  }
  // phpcs:enable
  
-@@ -5797,8 +5905,8 @@
+@@ -5797,8 +5907,8 @@
   * @param string $mime_type Mime type.
   * @return string Sanitized mime type.
   */
@@ -2929,7 +2929,7 @@
  	/**
  	 * Filters a mime type following sanitization.
  	 *
-@@ -5808,6 +5916,7 @@
+@@ -5808,6 +5918,7 @@
  	 * @param string $mime_type      The mime type prior to sanitization.
  	 */
  	return apply_filters( 'sanitize_mime_type', $sani_mime_type, $mime_type );
@@ -2937,7 +2937,7 @@
  }
  
  /**
-@@ -5818,14 +5927,14 @@
+@@ -5818,14 +5929,14 @@
   * @param string $to_ping Space or carriage return separated URLs
   * @return string URLs starting with the http or https protocol, separated by a carriage return.
   */
@@ -2956,7 +2956,7 @@
  	$urls_to_ping = implode( "\n", $urls_to_ping );
  	/**
  	 * Filters a list of trackback URLs following sanitization.
-@@ -5839,6 +5948,7 @@
+@@ -5839,6 +5950,7 @@
  	 * @param string $to_ping      Space or carriage return separated URLs before sanitization.
  	 */
  	return apply_filters( 'sanitize_trackback_urls', $urls_to_ping, $to_ping );
@@ -2964,7 +2964,7 @@
  }
  
  /**
-@@ -5861,9 +5971,9 @@
+@@ -5861,9 +5973,9 @@
   *     )
   * )
   */
@@ -2976,7 +2976,7 @@
  	}
  
  	if ( is_string( $value ) ) {
-@@ -5871,6 +5981,7 @@
+@@ -5871,6 +5983,7 @@
  	}
  
  	return $value;
@@ -2984,7 +2984,7 @@
  }
  
  /**
-@@ -5892,8 +6003,9 @@
+@@ -5892,8 +6005,9 @@
   *     )
   * )
   */
@@ -2995,7 +2995,7 @@
  }
  
  /**
-@@ -5904,7 +6016,7 @@
+@@ -5904,7 +6018,7 @@
   * @param string $content A string which might contain an `A` element with a non-empty `href` attribute.
   * @return string|false Database-escaped URL via {@see esc_url()} if found, otherwise `false`.
   */
@@ -3004,7 +3004,7 @@
  	if ( empty( $content ) ) {
  		return false;
  	}
-@@ -5918,6 +6030,7 @@
+@@ -5918,6 +6032,7 @@
  	}
  
  	return false;
@@ -3012,7 +3012,7 @@
  }
  
  /**
-@@ -5931,8 +6044,9 @@
+@@ -5931,8 +6046,9 @@
   *
   * @return string The spaces regexp.
   */
@@ -3024,7 +3024,7 @@
  
  	if ( empty( $spaces ) ) {
  		/**
-@@ -5951,6 +6065,7 @@
+@@ -5951,6 +6067,7 @@
  	}
  
  	return $spaces;
@@ -3032,7 +3032,7 @@
  }
  
  /**
-@@ -5958,11 +6073,11 @@
+@@ -5958,11 +6075,11 @@
   *
   * @since 6.4.0
   */
@@ -3046,7 +3046,7 @@
  	}
  	remove_action( $action, 'print_emoji_styles' );
  
-@@ -5982,6 +6097,7 @@
+@@ -5982,6 +6099,7 @@
  	wp_register_style( $handle, false );
  	wp_add_inline_style( $handle, $emoji_styles );
  	wp_enqueue_style( $handle );
@@ -3054,7 +3054,7 @@
  }
  
  /**
-@@ -5990,7 +6106,8 @@
+@@ -5990,7 +6108,8 @@
   * @since 4.2.0
   */
  function print_emoji_detection_script(): void {
@@ -3064,7 +3064,7 @@
  
  	if ( $printed ) {
  		return;
-@@ -6020,7 +6137,7 @@
+@@ -6020,7 +6139,7 @@
   * @since 4.6.0
   * @access private
   */
@@ -3073,7 +3073,7 @@
  	$settings = array(
  		/**
  		 * Filters the URL where emoji png images are hosted.
-@@ -6091,6 +6208,7 @@
+@@ -6091,6 +6210,7 @@
  			'type' => 'module',
  		)
  	);
@@ -3081,7 +3081,7 @@
  }
  
  /**
-@@ -6103,17 +6221,18 @@
+@@ -6103,17 +6223,18 @@
   * @param string $content The content to encode.
   * @return string The encoded content.
   */
@@ -3103,7 +3103,7 @@
  }
  
  /**
-@@ -6124,9 +6243,9 @@
+@@ -6124,9 +6245,9 @@
   * @param string $text The content to encode.
   * @return string The encoded content.
   */
@@ -3115,7 +3115,7 @@
  			// The text doesn't contain anything that might be emoji, so we can return early.
  			return $text;
  		} else {
-@@ -6145,7 +6264,7 @@
+@@ -6145,7 +6266,7 @@
  	$possible_emoji = array();
  	foreach ( $emoji as $emojum ) {
  		if ( str_contains( $text, $emojum ) ) {
@@ -3124,7 +3124,7 @@
  		}
  	}
  
-@@ -6166,7 +6285,7 @@
+@@ -6166,7 +6287,7 @@
  	 *
  	 * First, capture the tags as well as in between.
  	 */
@@ -3133,7 +3133,7 @@
  	$stop    = count( $textarr );
  
  	// Ignore processing of specific tags.
-@@ -6177,8 +6296,8 @@
+@@ -6177,8 +6298,8 @@
  		$content = $textarr[ $i ];
  
  		// If we're in an ignore block, wait until we find its closing tag.
@@ -3144,7 +3144,7 @@
  		}
  
  		// If it's not a tag and not in ignore block.
-@@ -6188,12 +6307,12 @@
+@@ -6188,12 +6309,12 @@
  					continue;
  				}
  
@@ -3160,7 +3160,7 @@
  			}
  		}
  
-@@ -6206,9 +6325,10 @@
+@@ -6206,9 +6327,10 @@
  	}
  
  	// Finally, remove any stray U+FE0F characters.
@@ -3172,7 +3172,7 @@
  }
  
  /**
-@@ -6219,7 +6339,7 @@
+@@ -6219,7 +6341,7 @@
   * @param array $mail The email data array.
   * @return array The email data array, with emoji in the message staticized.
   */
@@ -3181,7 +3181,7 @@
  	if ( ! isset( $mail['message'] ) ) {
  		return $mail;
  	}
-@@ -6236,7 +6356,7 @@
+@@ -6236,7 +6358,7 @@
  		if ( is_array( $mail['headers'] ) ) {
  			$headers = $mail['headers'];
  		} else {
@@ -3190,7 +3190,7 @@
  		}
  	}
  
-@@ -6276,6 +6396,7 @@
+@@ -6276,6 +6398,7 @@
  	}
  
  	return $mail;
@@ -3198,7 +3198,7 @@
  }
  
  /**
-@@ -6290,7 +6411,7 @@
+@@ -6290,7 +6413,7 @@
   * @param string $type Optional. Which array type to return. Accepts 'partials' or 'entities', default 'entities'.
   * @return array An array to match all emoji that WordPress recognises.
   */
@@ -3207,7 +3207,7 @@
  	// Do not remove the START/END comments - they're used to find where to insert the arrays.
  
  	// START: emoji arrays
-@@ -6303,6 +6424,7 @@
+@@ -6303,6 +6426,7 @@
  	}
  
  	return $partials;
@@ -3215,7 +3215,7 @@
  }
  
  /**
-@@ -6315,14 +6437,15 @@
+@@ -6315,14 +6439,15 @@
   * @param int    $length Optional. Maximum length of the shortened URL. Default 35 characters.
   * @return string Shortened URL.
   */
@@ -3233,7 +3233,7 @@
  }
  
  /**
-@@ -6336,15 +6459,16 @@
+@@ -6336,16 +6461,17 @@
   * @param string $color
   * @return string|null The sanitized hex color, or null if invalid.
   */
@@ -3248,11 +3248,12 @@
 +	if ( preg_match( '|^#([A-Fa-f0-9]{3}){1,2}$|', \wp_aot_regex_text( $color ) ) ) {
  		return $color;
  	}
-+	return null;
  	return null;
++	return null;
  }
  
-@@ -6363,7 +6487,7 @@
+ /**
+@@ -6363,7 +6489,7 @@
   * @return string|null The sanitized hex color without the hash prefix,
   *                     empty string if input is empty, or null if invalid.
   */
@@ -3261,7 +3262,7 @@
  	$color = ltrim( $color, '#' );
  
  	if ( '' === $color ) {
-@@ -6371,6 +6495,7 @@
+@@ -6371,6 +6497,7 @@
  	}
  
  	return sanitize_hex_color( '#' . $color ) ? $color : null;
@@ -3269,7 +3270,7 @@
  }
  
  /**
-@@ -6385,11 +6510,12 @@
+@@ -6385,11 +6512,12 @@
   * @return string The color with the hash prefix if it's a valid hex color,
   *                otherwise the original value.
   */
@@ -3281,6 +3282,5 @@
  	}
  
  	return $color;
--}
 +	return null;
-+}
+ }

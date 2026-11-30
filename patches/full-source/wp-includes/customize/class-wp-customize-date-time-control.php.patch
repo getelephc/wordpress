@@ -233,20 +233,49 @@
  		$tz_string     = get_option( 'timezone_string' );
  		$timezone_info = array();
  
-@@ -263,9 +285,9 @@
- 			}
- 
- 			if ( $tz ) {
+@@ -259,26 +281,23 @@
+ 			try {
+ 				$tz = new DateTimeZone( $tz_string );
+ 			} catch ( Exception $e ) {
+-				$tz = '';
+-			}
+-
+-			if ( $tz ) {
 -				$now                   = new DateTime( 'now', $tz );
 -				$formatted_gmt_offset  = $this->format_gmt_offset( $tz->getOffset( $now ) / HOUR_IN_SECONDS );
 -				$tz_name               = str_replace( '_', ' ', $tz->getName() );
-+				$now                   = new DateTime( 'now', \wp_aot_require_nullable_DateTimeZone($tz) );
-+				$formatted_gmt_offset  = $this->format_gmt_offset( $tz->getOffset( \wp_aot_require_DateTimeInterface($now) ) / HOUR_IN_SECONDS );
-+				$tz_name               = \wp_aot_str_replace( '_', ' ', $tz->getName() );
- 				$timezone_info['abbr'] = $now->format( 'T' );
+-				$timezone_info['abbr'] = $now->format( 'T' );
+-
+-				$timezone_info['description'] = sprintf(
+-					/* translators: 1: Timezone name, 2: Timezone abbreviation, 3: UTC abbreviation and offset, 4: UTC offset. */
+-					__( 'Your timezone is set to %1$s (%2$s), currently %3$s (Coordinated Universal Time %4$s).' ),
+-					$tz_name,
+-					'<abbr>' . $timezone_info['abbr'] . '</abbr>',
+-					'<abbr>UTC</abbr>' . $formatted_gmt_offset,
+-					$formatted_gmt_offset
+-				);
+-			} else {
+ 				$timezone_info['description'] = '';
++				return $timezone_info;
+ 			}
++
++			$now                   = new DateTime( 'now', \wp_aot_require_nullable_DateTimeZone($tz) );
++			$formatted_gmt_offset  = $this->format_gmt_offset( $tz->getOffset( \wp_aot_require_DateTimeInterface($now) ) / HOUR_IN_SECONDS );
++			$tz_name               = \wp_aot_str_replace( '_', ' ', $tz->getName() );
++			$timezone_info['abbr'] = $now->format( 'T' );
++
++			$timezone_info['description'] = sprintf(
++				/* translators: 1: Timezone name, 2: Timezone abbreviation, 3: UTC abbreviation and offset, 4: UTC offset. */
++				__( 'Your timezone is set to %1$s (%2$s), currently %3$s (Coordinated Universal Time %4$s).' ),
++				$tz_name,
++				'<abbr>' . $timezone_info['abbr'] . '</abbr>',
++				'<abbr>UTC</abbr>' . $formatted_gmt_offset,
++				$formatted_gmt_offset
++			);
+ 		} else {
+ 			$formatted_gmt_offset = $this->format_gmt_offset( (int) get_option( 'gmt_offset', 0 ) );
  
- 				$timezone_info['description'] = sprintf(
-@@ -291,6 +313,7 @@
+@@ -291,6 +310,7 @@
  		}
  
  		return $timezone_info;
@@ -254,7 +283,7 @@
  	}
  
  	/**
-@@ -303,17 +326,18 @@
+@@ -303,17 +323,18 @@
  	 * @param float $offset Offset in hours.
  	 * @return string Formatted offset.
  	 */

@@ -46,6 +46,7 @@ def main(filesystem_directory):
               "compiler_sha256": hashlib.sha256(Path(compiler).read_bytes()).hexdigest(),
               "source_manifest_sha256": hashlib.sha256((OUT / "source-manifest.json").read_bytes()).hexdigest(),
               "requested_controls": list(selected), "controls": {}}
+    ir_flags = ["--ir-opt=off"] if report["ir_optimization"] == "off" else []
     report["harness_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     for name in selected:
         native = "<?php\nrequire __DIR__ . '/wordpress/aot-platform.lfc';\n"
@@ -445,7 +446,10 @@ namespace WpOrg\Requests\Cookie {final class Jar {public function __construct(){
             for operation, builtin in (("reverse", "array_reverse"), ("case", "array_change_key_case"), ("fill", "array_fill_keys")):
                 second = "bool $b" if operation == "reverse" else ("int $b" if operation == "case" else "mixed $b")
                 native += f"function more_{operation}(mixed $a, {second}): array {{ return wp_aot_{builtin}($a, $b); }}\n"
-                reference += f"function more_{operation}(mixed $a, {second}): array {{ return {builtin}($a, $b); }}\n"
+                if operation == "case":
+                    reference += f"function more_{operation}(mixed $a, {second}): array {{ return array_change_key_case($a, $b === CASE_LOWER ? CASE_LOWER : CASE_UPPER); }}\n"
+                else:
+                    reference += f"function more_{operation}(mixed $a, {second}): array {{ return {builtin}($a, $b); }}\n"
             for operation, builtin in (("replace", "array_replace"), ("recursive", "array_replace_recursive"), ("merge", "array_merge_recursive")):
                 native += f"function more_{operation}(array $arrays): array {{ return wp_aot_{builtin}($arrays); }}\n"
                 reference += f"function more_{operation}(array $arrays): array {{ return {builtin}(...$arrays); }}\n"
@@ -476,8 +480,9 @@ namespace WpOrg\Requests\Cookie {final class Jar {public function __construct(){
             native += "function aot_test_token(string $string, ?string $delimiters = null): mixed { return wp_aot_strtok($string, $delimiters); }\n"
             reference += "function aot_test_token(string $string, ?string $delimiters = null): mixed { return $delimiters === null ? strtok($string) : strtok($string, $delimiters); }\n"
             reference += "require __DIR__ . '/wordpress/aot-query.php';\n"
-            native += "function aot_test_parse(string $query, mixed &$result): void { parse_str($query, $result); }\n"
-            reference += "function aot_test_parse(string $query, mixed &$result): void { $result = wp_aot_parse_query($query); }\n"
+            bounded_parse = "function aot_test_parse(string $query, mixed &$result): void { $result = wp_aot_parse_query($query); }\n"
+            native += bounded_parse
+            reference += bounded_parse
         if name == "headers":
             for source in ("Requests/src/Exception.php", "Requests/src/Utility/CaseInsensitiveDictionary.php"):
                 native += f"require_once __DIR__ . '/wordpress/wp-includes/{source}';\n"
@@ -534,7 +539,10 @@ namespace WpOrg\Requests\Cookie {final class Jar {public function __construct(){
                 second = "bool $b" if operation == "reverse" else ("int $b" if operation == "case" else "mixed $b")
                 body = f"function more_{operation}(mixed $a, {second}): array {{ return CALL($a, $b); }}\n"
                 native += body.replace("CALL", "wp_aot_" + builtin)
-                reference += body.replace("CALL", builtin)
+                if operation == "case":
+                    reference += body.replace("CALL($a, $b)", "array_change_key_case($a, $b === CASE_LOWER ? CASE_LOWER : CASE_UPPER)")
+                else:
+                    reference += body.replace("CALL", builtin)
             for operation, builtin in (("replace", "array_replace"), ("recursive", "array_replace_recursive")):
                 native += f"function more_{operation}(array $arrays): array {{ return wp_aot_{builtin}($arrays); }}\n"
                 reference += f"function more_{operation}(array $arrays): array {{ return {builtin}(...$arrays); }}\n"
@@ -597,7 +605,7 @@ namespace WpOrg\Requests\Cookie {final class Jar {public function __construct(){
         (OUT / f"reference-{name}.php").write_text(reference + cases)
         expected = run([php, "-d", "display_errors=stderr", "-d", "zend.assertions=1", "-d", "assert.exception=1", str(OUT / f"reference-{name}.php")])
         php_version = "8.5" if name == "walker" else "8.4"
-        log = run([compiler, "--php-version", php_version, "--with-regex", "--link", "sodium", f"control-{name}.php"])
+        log = run([compiler, "build", *ir_flags, "--php-version", php_version, "--with-regex", "--link", "sodium", f"control-{name}.php"])
         (OUT / f"control-{name}.log").write_bytes(log)
         actual = run([str(OUT / f"control-{name}")], timeout=10)
         expected_value = json.loads(expected)

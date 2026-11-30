@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <strong>WordPress 7.1.4 &middot; 1,103 WordPress patches &middot; 15 runtime fixtures &middot; 2 Elephc SDK patches &middot; native web and CLI</strong>
+  <strong>WordPress 7.1.4 &middot; 1,103 WordPress patches &middot; 15 runtime fixtures &middot; Elephc 0.27.10 &middot; native web and CLI</strong>
 </p>
 
 <p align="center">
@@ -45,8 +45,8 @@
   [patch manifest](patches/full-source/manifest.json), which records original,
   patch and resulting file checksums for each target.
 - The native CLI bootstrap registers 116 core blocks and matches the original
-  PHP result, including 109 original theme pattern hashes. An independent
-  source-only export rebuilt the CLI and repeated the parity checks.
+  PHP result, including 109 original theme pattern hashes. A separate source-only
+  export verified the PHP references and native controls.
 - The HTTP fixture serves `/` and `/index.php` on port 9000. The homepage uses
   Gutenberg's Latest Posts block to list four English demo posts. WordPress
   generates the links as `/?p=<id>` and loads each article from SQLite. Post
@@ -63,8 +63,7 @@
 | --- | ---: | --- |
 | [WordPress source patches](patches/full-source/README.md) | 1,103 | 639 compatibility rewrites and 464 finite-profile adaptations, each applied to a complete original file |
 | [Runtime fixtures](elephc/full-source/fixtures/) | 15 | Local configuration, in-memory SQLite, bootstrap probes and bounded PHP compatibility helpers |
-| [Elephc SDK patches](patches/compiler/README.md) | 2 | Compiler and linker-scale adaptations in `wordpress-main.patch`, followed by the request-global storage fix in `wordpress-web.patch` |
-| [HTTP entrypoint](elephc/full-source/web.php) | 1 | Application adapter that invokes the bootstrap, seeds three SQL rows and serves the rendered content |
+| [HTTP entrypoint](elephc/full-source/web.php) | 1 | Application adapter that invokes the bootstrap, seeds four published posts and serves the rendered content |
 
 ## Estimated WordPress code exercised
 
@@ -88,24 +87,31 @@ instrumenting the native executable.
 Run directly on a Linux x86_64 host with the following tools and libraries.
 
 - Python 3.12 or newer, Bash, `patch`, a C compiler/linker and GNU binutils.
-  The tested development SDK requires glibc 2.39 or newer.
+  The published Linux SDK was built on glibc 2.35.
 - LLVM `ld.lld` on `PATH`, or its executable selected with `WORDPRESS_LLD`.
   The build can also discover `rust-lld` through an active `rustc` on `PATH`.
 - The libsodium development library and headers available to the linker.
 - PHP 8.4 or newer with PDO SQLite and mbstring for the reference checks.
-- Internet access for the pinned WordPress archive and locked native packages.
+- GitHub CLI for downloading the Elephc SDK. Internet access is needed for
+  the pinned WordPress archive and locked native packages.
 
-First assemble the complete SDK from Elephc revision
-`f20729406216d21ce99841cf4636b771db9874dd` (version `0.27.8`) plus the two SDK
-patches. The original CI SDK artifact was unavailable on 2026-11-23. The
-[compiler and bridge build recipe](patches/compiler/README.md) shows how to
-build the SDK from source. [`toolchain.json`](elephc/full-source/toolchain.json)
-records both compiler identities and the 25 runtime archives used in the CLI
-and web proofs. A locally rebuilt SDK has its own binary identities and requires
-verification.
+Use the official [Elephc v0.27.10 release](https://github.com/illegalstudio/elephc/releases/tag/v0.27.10).
+It contains the WordPress compiler fixes from
+[PR #2549](https://github.com/illegalstudio/elephc/pull/2549).
+[Toolchain provenance](elephc/full-source/toolchain.json) records the published
+archive, executable, runtime bridges, tag and release build revision.
 
 ```bash
-export ELEPHC_BIN=/path/to/complete-sdk/elephc
+sdk="$PWD/elephc/build/full-source/sdk-release"
+mkdir -p "$sdk"
+gh release download v0.27.10 --repo illegalstudio/elephc \
+  --pattern 'elephc-v0.27.10-x86_64-unknown-linux-gnu.tar.gz*' --dir "$sdk"
+(
+  cd "$sdk"
+  sha256sum --check elephc-v0.27.10-x86_64-unknown-linux-gnu.tar.gz.sha256
+  tar -xzf elephc-v0.27.10-x86_64-unknown-linux-gnu.tar.gz
+)
+export ELEPHC_BIN="$sdk/elephc"
 ./scripts/build-wordpress.sh --web
 ./scripts/serve-wordpress.sh
 ```
@@ -116,7 +122,7 @@ locked native dependencies. It compiles with `--php-version 8.4`, `--web` and
 Generated sources, reports and binaries go under `elephc/build/full-source/`.
 `elephc` on `PATH` also works when it belongs to the complete SDK.
 
-The recorded web build took about 43 minutes and produced a 2.22 GB executable.
+The recorded web build took about 49 minutes and produced a 2.21 GB executable.
 Budget about 35 GiB of compiler memory and enough disk space for 17.7 GB of
 assembly plus linker intermediates. Cold native dependency setup can add several
 minutes.
@@ -222,7 +228,7 @@ use finite collaborators for paths outside the fixture.
 
 - [Porting log and verified execution](docs/elephc/porting-log.md)
 - [Machine-readable verification snapshot](docs/elephc/full-source-status.json)
-- [Elephc patches and SDK build recipe](patches/compiler/README.md)
+- [Elephc release and archive provenance](elephc/full-source/toolchain.json)
 - [WordPress patch format and maintenance](patches/full-source/README.md)
 - [Native API boundaries](docs/elephc/native-api-boundaries.md)
 - [Original archive version and checksums](elephc/upstream.json)

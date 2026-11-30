@@ -6,10 +6,10 @@
   `elephc/full-source/fixtures/`. Never extract selected WordPress function ranges.
 - Preserve the complete original archive inventory and original, patch and
   resulting complete-file checksums. Never edit dependencies under `upstream/`.
-- Keep the required Elephc changes in `patches/compiler/wordpress-main.patch`,
-  and the incremental `patches/compiler/wordpress-web.patch`, with their pinned
-  base revision and complete SDK instructions. Distinguish
-  compiler adaptations from WordPress patches and runtime fixtures.
+- Use the official Elephc release identified by `.elephc-version` and
+  `elephc/full-source/toolchain.json`. Keep the tag, SDK build revision, archive
+  and runtime bridge identities explicit. Maintain WordPress compatibility
+  patches and runtime fixtures separately.
 - Run application code, Elephc and PHP checks directly on the host. Do not use
   DDEV or Docker. The fixture uses isolated in-memory SQLite and must never
   connect to a shared database.

@@ -43,13 +43,17 @@ foreach (array('AUTH_COOKIE','LOGGED_IN_COOKIE','SECURE_AUTH_COOKIE','USER_COOKI
     $returned = wp_aot_bootstrap_capture_string($name, 'second-value');
     $rows[] = array($name, $before, $returned, wp_aot_bootstrap_string($name), wp_aot_bootstrap_defined($name));
 }
-define('MINUTE_IN_SECONDS', (int) (aot_runtime_constant_input(60)));
-define('HOUR_IN_SECONDS', (int) (60 * MINUTE_IN_SECONDS));
-define('DAY_IN_SECONDS', (int) (24 * HOUR_IN_SECONDS));
-define('WEEK_IN_SECONDS', (int) (7 * DAY_IN_SECONDS));
-define('MONTH_IN_SECONDS', (int) (30 * DAY_IN_SECONDS));
-define('YEAR_IN_SECONDS', (int) (365 * DAY_IN_SECONDS));
-$rows[] = array(MINUTE_IN_SECONDS,HOUR_IN_SECONDS,DAY_IN_SECONDS,WEEK_IN_SECONDS,MONTH_IN_SECONDS,YEAR_IN_SECONDS);
+// Define durations inside a function, as wp_initial_constants() does.
+function aot_test_duration_constants(): array {
+    define('MINUTE_IN_SECONDS', (int) (aot_runtime_constant_input(60)));
+    define('HOUR_IN_SECONDS', (int) (60 * MINUTE_IN_SECONDS));
+    define('DAY_IN_SECONDS', (int) (24 * HOUR_IN_SECONDS));
+    define('WEEK_IN_SECONDS', (int) (7 * DAY_IN_SECONDS));
+    define('MONTH_IN_SECONDS', (int) (30 * DAY_IN_SECONDS));
+    define('YEAR_IN_SECONDS', (int) (365 * DAY_IN_SECONDS));
+    return array(MINUTE_IN_SECONDS,HOUR_IN_SECONDS,DAY_IN_SECONDS,WEEK_IN_SECONDS,MONTH_IN_SECONDS,YEAR_IN_SECONDS);
+}
+$rows[] = aot_test_duration_constants();
 class AotNonNullConstantMap {
     const VALUES = array('link'=>array(':hover',':focus'),'button'=>array(':active'));
 }

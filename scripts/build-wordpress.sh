@@ -45,10 +45,10 @@ fi
 cd "$out"
 "$compiler" native install --locked 2>&1 | tee native.log
 if [[ "$mode" == --check ]]; then
-    "$compiler" --php-version 8.4 --with-regex --check bootstrap.php 2>&1 | tee bootstrap-check.log
+    "$compiler" check --php-version 8.4 --with-regex bootstrap.php 2>&1 | tee bootstrap-check.log
     exit 0
 fi
 python3 "$root/scripts/wordpress-link.py" --compiler "$compiler" --entry "$out/$entry.php" -- \
-    --php-version 8.4 --with-regex --ir-opt=off --gc-stats --heap-size=536870912 \
+    build --php-version 8.4 --with-regex --ir-opt=off --gc-stats --heap-size=536870912 \
     "${web_flags[@]}" --link sodium "$entry.php" 2>&1 | tee "$entry-build.log"
 printf 'Built elephc/build/full-source/%s\n' "$entry"

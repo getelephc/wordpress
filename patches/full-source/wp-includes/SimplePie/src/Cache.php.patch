@@ -60,14 +60,17 @@
      {
          $parsedUrl = parse_url($url);
  
-@@ -103,12 +111,13 @@
+@@ -103,12 +111,15 @@
              return [];
          }
  
 -        $params = array_merge($parsedUrl, ['extras' => []]);
 +        $params = \wp_aot_array_merge(array($parsedUrl, ['extras' => []]));
          if (isset($params['query'])) {
-             parse_str($params['query'], $params['extras']);
+-            parse_str($params['query'], $params['extras']);
++            $extras = [];
++            parse_str($params['query'], $extras);
++            $params['extras'] = $extras;
          }
          return $params;
 +    	return null;
