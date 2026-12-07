@@ -78,75 +78,6 @@ function wp_aot_subdomain_define(string $name, mixed $value): bool {
     return true;
 }
 
-// Native primitives missing from the SDK, supplied through public C ABIs.
-extern "System" {
-    function sodium_init(): i32;
-    function malloc(u64 $size): ptr;
-    function free(ptr $memory): void;
-    function crypto_generichash(ptr $output, u64 $size, string $message, u64 $length, string $key, u64 $key_length): i32;
-    function crypto_box_easy(ptr $output, string $message, u64 $length, string $nonce, string $public_key, string $secret_key): i32;
-    function crypto_sign_verify_detached(string $signature, string $message, u64 $length, string $public_key): i32;
-}
-
-if (sodium_init() < 0) throw new RuntimeException('Native Sodium initialization failed.');
-
-class SodiumException extends Exception {}
-
-const SODIUM_BASE64_VARIANT_ORIGINAL = 1;
-const SODIUM_BASE64_VARIANT_ORIGINAL_NO_PADDING = 3;
-const SODIUM_BASE64_VARIANT_URLSAFE = 5;
-const SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING = 7;
-
-function sodium_crypto_generichash(string $message, string $key = '', int $length = 32): string {
-    if ($length < 16 || $length > 64 || (strlen($key) !== 0 && (strlen($key) < 16 || strlen($key) > 64))) {
-        throw new SodiumException('Invalid generic hash length or key length.');
-    }
-    $memory = malloc($length);
-    if (ptr_is_null($memory)) throw new RuntimeException('Native hash allocation failed.');
-    try {
-        if (crypto_generichash($memory, $length, $message, strlen($message), $key, strlen($key)) !== 0) {
-            throw new SodiumException('Native generic hash failed.');
-        }
-        return ptr_read_string($memory, (int) $length);
-    } finally {
-        free($memory);
-    }
-}
-
-function sodium_crypto_box(string $message, string $nonce, string $key_pair): string {
-    if (strlen($nonce) !== 24 || strlen($key_pair) !== 64) {
-        throw new SodiumException('Invalid box nonce or key pair length.');
-    }
-    $length = strlen($message) + 16;
-    $memory = malloc($length);
-    if (ptr_is_null($memory)) throw new RuntimeException('Native box allocation failed.');
-    try {
-        if (crypto_box_easy($memory, $message, strlen($message), $nonce, substr($key_pair, 32, 32), substr($key_pair, 0, 32)) !== 0) {
-            throw new SodiumException('Native box operation failed.');
-        }
-        return ptr_read_string($memory, (int) $length);
-    } finally {
-        free($memory);
-    }
-}
-
-function sodium_crypto_sign_verify_detached(string $signature, string $message, string $key): bool {
-    if (strlen($signature) !== 64 || strlen($key) !== 32) {
-        throw new SodiumException('Invalid signature or public key length.');
-    }
-    return crypto_sign_verify_detached($signature, $message, strlen($message), $key) === 0;
-}
-
-function sodium_bin2base64(string $bytes, int $variant): string {
-    if ($variant !== 1 && $variant !== 3 && $variant !== 5 && $variant !== 7) {
-        throw new SodiumException('Invalid base64 variant.');
-    }
-    $encoded = base64_encode($bytes);
-    if ($variant === 5 || $variant === 7) $encoded = strtr($encoded, '+/', '-_');
-    if ($variant === 3 || $variant === 7) $encoded = rtrim($encoded, '=');
-    return $encoded;
-}
-
 // PHP masks are binary strings. libc strspn stops at NUL and cannot implement this.
 function strspn(string $string, string $characters, int $offset = 0, ?int $length = null): int {
     $size = strlen($string);
@@ -463,7 +394,6 @@ const EXTR_SKIP = 1;
 const HTML_ENTITIES = 1;
 const IMG_WEBP_LOSSLESS = 101;
 const INFO_MODULES = 8;
-const PASSWORD_BCRYPT = '2y';
 const PATH_SEPARATOR = ':';
 const FILTER_VALIDATE_EMAIL = 274;
 const FILTER_VALIDATE_IP = 275;
@@ -472,8 +402,6 @@ const STREAM_CRYPTO_METHOD_TLSv1_1_CLIENT = 17;
 const STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT = 33;
 const OPENSSL_TLSEXT_SERVER_NAME = 1;
 const XML_DOCUMENT_TYPE_NODE = 10;
-const SODIUM_CRYPTO_SIGN_BYTES = 64;
-const SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES = 32;
 
 function unpack(mixed $format, mixed $data, int $offset = 0): array|false {
     if (!is_string($format) || !is_string($data)) throw new TypeError('The binary format and data must be strings.');
@@ -592,7 +520,7 @@ function wp_aot_native_api(string $name, array $arguments): mixed {
         $prefix = $arguments[0] ?? '';
         $more_entropy = $arguments[1] ?? false;
         if (!is_string($prefix) || !is_bool($more_entropy)) throw new TypeError('Native uniqid requires a string prefix and a Boolean entropy flag.');
-        return uniqid($prefix, $more_entropy);
+        return wp_aot_uniqid($prefix, $more_entropy);
     }
     throw new LogicException('This PHP API is unavailable in the native source fixture: ' . $name);
 }
@@ -631,7 +559,7 @@ function wp_aot_uniqid_format(string $prefix, int $seconds, int $microseconds, ?
     return $result;
 }
 
-function uniqid(string $prefix = '', bool $more_entropy = false): string {
+function wp_aot_uniqid(string $prefix = '', bool $more_entropy = false): string {
     static $previous_seconds = 0;
     static $previous_microseconds = 0;
     do {

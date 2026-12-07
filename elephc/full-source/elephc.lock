@@ -2,6 +2,48 @@
 schema = 1
 
 [[package]]
+name = "bzip2"
+version = "1.0.8"
+recipe = 1
+dependencies = []
+provides = ["bzip2"]
+
+[package.source]
+url = "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+sha256 = "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+size = 810029
+
+[[package.target]]
+name = "macos-aarch64"
+archives = ["lib/libbz2.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "ios-arm64"
+archives = ["lib/libbz2.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "ios-sim-arm64"
+archives = ["lib/libbz2.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "linux-aarch64"
+archives = ["lib/libbz2.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "linux-x86_64"
+archives = ["lib/libbz2.a"]
+system_libraries = []
+frameworks = []
+
+[[package]]
 name = "curl"
 version = "8.21.0"
 recipe = 4
@@ -46,8 +88,8 @@ frameworks = []
 [[package]]
 name = "libmagic"
 version = "5.46"
-recipe = 1
-dependencies = []
+recipe = 13
+dependencies = ["pcre2"]
 provides = ["libmagic"]
 
 [package.source]
@@ -82,6 +124,48 @@ frameworks = []
 [[package.target]]
 name = "linux-x86_64"
 archives = ["lib/libelephc_magic_database.a", "lib/libmagic.a"]
+system_libraries = []
+frameworks = []
+
+[[package]]
+name = "libsodium"
+version = "1.0.22"
+recipe = 1
+dependencies = []
+provides = ["libsodium"]
+
+[package.source]
+url = "https://github.com/jedisct1/libsodium/releases/download/1.0.22-RELEASE/libsodium-1.0.22.tar.gz"
+sha256 = "adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349"
+size = 2008529
+
+[[package.target]]
+name = "macos-aarch64"
+archives = ["lib/libsodium.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "ios-arm64"
+archives = ["lib/libsodium.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "ios-sim-arm64"
+archives = ["lib/libsodium.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "linux-aarch64"
+archives = ["lib/libsodium.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "linux-x86_64"
+archives = ["lib/libsodium.a"]
 system_libraries = []
 frameworks = []
 
@@ -170,6 +254,48 @@ system_libraries = []
 frameworks = []
 
 [[package]]
+name = "libzip"
+version = "1.11.4"
+recipe = 1
+dependencies = ["bzip2", "xz", "zlib", "openssl"]
+provides = ["libzip"]
+
+[package.source]
+url = "https://github.com/nih-at/libzip/releases/download/v1.11.4/libzip-1.11.4.tar.gz"
+sha256 = "82e9f2f2421f9d7c2466bbc3173cd09595a88ea37db0d559a9d0a2dc60dc722e"
+size = 1301153
+
+[[package.target]]
+name = "macos-aarch64"
+archives = ["lib/libzip.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "ios-arm64"
+archives = ["lib/libzip.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "ios-sim-arm64"
+archives = ["lib/libzip.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "linux-aarch64"
+archives = ["lib/libzip.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "linux-x86_64"
+archives = ["lib/libzip.a"]
+system_libraries = []
+frameworks = []
+
+[[package]]
 name = "nghttp2"
 version = "1.70.0"
 recipe = 2
@@ -214,7 +340,7 @@ frameworks = []
 [[package]]
 name = "openssl"
 version = "3.5.8"
-recipe = 1
+recipe = 2
 dependencies = []
 provides = ["openssl"]
 
@@ -292,6 +418,48 @@ frameworks = []
 [[package.target]]
 name = "linux-x86_64"
 archives = ["lib/libelephc_pcre2_shim.a", "lib/libpcre2-posix.a", "lib/libpcre2-8.a"]
+system_libraries = []
+frameworks = []
+
+[[package]]
+name = "xz"
+version = "5.8.1"
+recipe = 1
+dependencies = []
+provides = ["xz"]
+
+[package.source]
+url = "https://github.com/tukaani-project/xz/releases/download/v5.8.1/xz-5.8.1.tar.gz"
+sha256 = "507825b599356c10dca1cd720c9d0d0c9d5400b9de300af00e4d1ea150795543"
+size = 2587189
+
+[[package.target]]
+name = "macos-aarch64"
+archives = ["lib/liblzma.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "ios-arm64"
+archives = ["lib/liblzma.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "ios-sim-arm64"
+archives = ["lib/liblzma.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "linux-aarch64"
+archives = ["lib/liblzma.a"]
+system_libraries = []
+frameworks = []
+
+[[package.target]]
+name = "linux-x86_64"
+archives = ["lib/liblzma.a"]
 system_libraries = []
 frameworks = []
 

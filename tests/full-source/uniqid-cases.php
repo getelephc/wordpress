@@ -16,7 +16,7 @@ foreach (array('', 'wp-', '0', 'é汉', str_repeat('p', 200)) as $prefix) {
     foreach (array(false, true) as $more_entropy) {
         for ($repeat = 0; $repeat < 32; ++$repeat) {
             $before = time();
-            $id = uniqid((string) $prefix, (bool) $more_entropy);
+            $id = wp_aot_native_api('uniqid', array((string) $prefix, (bool) $more_entropy));
             $after = time();
             $base = substr($id, strlen($prefix), 13);
             $tail = substr($id, strlen($prefix) + 13);

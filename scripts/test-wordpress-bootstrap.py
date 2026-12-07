@@ -54,6 +54,16 @@ def require_native_diagnostics(stderr, case):
         raise SystemExit(f"Unexpected native WordPress diagnostics for {case}:\n" + stderr)
 
 
+def require_extension_checks(state):
+    expected_password = dict.fromkeys((
+        "prefixed_format", "prefixed_verifies", "wrong_password_rejected", "unprefixed_verifies",
+        "unprefixed_needs_rehash", "same_cost_current", "changed_cost_needs_rehash",
+    ), True)
+    expected_zip = dict.fromkeys(("written", "closed", "valid", "content_matches"), True)
+    if state["password_hashing"] != expected_password or state["zip_validation"] != expected_zip:
+        raise SystemExit("The WordPress bcrypt and ZIP checks did not reach the expected results")
+
+
 def require_menu_previews(state):
     expected = {
         "replace": ([1, 2, 3], ["Alpha", "Updated", "Gamma"]),
@@ -269,6 +279,7 @@ def main():
                 raise SystemExit(f"{label} PHP bootstrap failed:\n" + result.stdout + result.stderr)
             lines = result.stdout.splitlines()
             state = json.loads(lines[0])
+            require_extension_checks(state)
             require_menu_previews(state)
             require_menu_options(state)
             require_theme_capabilities(state)
@@ -351,6 +362,7 @@ def main():
     report["html_state_php"] = {"cases": len(expected["html_state_cases"]), "matches_original": True}
     report["capability_view_php"] = {"cases": len(expected["capability_view_cases"]), "matches_original": True}
     print("PASS: 6 HTML template state transitions and 6 live capability map results match original PHP", flush=True)
+    print("PASS: WordPress bcrypt and ZIP validation match original PHP", flush=True)
     if args.native:
         result = subprocess.run([str(args.native.resolve())], cwd=ROOT, capture_output=True,
                                 text=True, timeout=30)

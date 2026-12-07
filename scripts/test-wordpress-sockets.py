@@ -76,7 +76,7 @@ def main():
                 reference += "function socket_write_call(mixed $stream,string $text): mixed {return fwrite($stream,$text);}\nfunction socket_read_call(mixed $stream): mixed {return fgets($stream);}\n"
                 (work / "native.php").write_text(native + common)
                 (work / "reference.php").write_text(reference + common)
-                command = [compiler, "build", "--php-version", "8.4", "--with-regex", "--link", "sodium", str(work / "native.php")]
+                command = [compiler, "build", "--php-version", "8.4", "--with-regex", "--ini", "display_errors=stderr", str(work / "native.php")]
                 if os.environ.get("ELEPHC_IR_OPT") == "off":
                     command.insert(2, "--ir-opt=off")
                 subprocess.run(command, cwd=OUT, check=True, capture_output=True, text=True, timeout=120)

@@ -636,7 +636,7 @@
  }
  
  /**
-@@ -1573,11 +1592,11 @@
+@@ -1573,13 +1592,13 @@
   * @param string $file Full path to the ZIP file.
   * @return bool Whether the file is a valid ZIP file.
   */
@@ -646,11 +646,15 @@
  	if ( class_exists( 'ZipArchive', false ) && apply_filters( 'unzip_file_use_ziparchive', true ) ) {
 -		$archive          = new ZipArchive();
 -		$archive_is_valid = $archive->open( $file, ZipArchive::CHECKCONS );
-+		$archive          = \wp_aot_native_new('ZipArchive', array());
-+		$archive_is_valid = $archive->open( $file, \wp_aot_metadata_constant('ZipArchive::CHECKCONS') );
- 		if ( true === $archive_is_valid ) {
- 			$archive->close();
+-		if ( true === $archive_is_valid ) {
+-			$archive->close();
++		$zip_archive = new ZipArchive();
++		$zip_status  = $zip_archive->open( $file, ZipArchive::CHECKCONS );
++		if ( true === $zip_status ) {
++			$zip_archive->close();
  			return true;
+ 		}
+ 	}
 @@ -1591,6 +1610,7 @@
  	$archive_is_valid = is_array( $archive->properties() );
  
@@ -702,12 +706,10 @@
 +function _unzip_file_ziparchive( mixed $file, mixed $to, mixed $needed_dirs = array() ): mixed {
  	global $wp_filesystem;
  
--	$z = new ZipArchive();
--
+ 	$z = new ZipArchive();
+ 
 -	$zopen = $z->open( $file, ZIPARCHIVE::CHECKCONS );
-+	$z = \wp_aot_native_new('ZipArchive', array());
-+
-+	$zopen = $z->open( $file, \wp_aot_metadata_constant('ZIPARCHIVE::CHECKCONS') );
++	$zopen = $z->open( $file, ZipArchive::CHECKCONS );
  
  	if ( true !== $zopen ) {
  		return new WP_Error( 'incompatible_archive', __( 'Incompatible Archive.' ), array( 'ziparchive_error' => $zopen ) );

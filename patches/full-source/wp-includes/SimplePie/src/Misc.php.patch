@@ -319,7 +319,7 @@
              case 'adobestandardencoding':
              case 'csadobestandardencoding':
                  return 'Adobe-Standard-Encoding';
-@@ -1700,12 +1717,13 @@
+@@ -1700,19 +1717,19 @@
              default:
                  return $charset;
          }
@@ -330,19 +330,24 @@
       * @return string
       */
 -    public static function get_curl_version()
+-    {
+-        if (is_array($curl = curl_version())) {
+-            $curl = $curl['version'];
+-        } else {
+-            $curl = '0';
+-        }
+-        return $curl;
 +    public static function get_curl_version(): mixed
-     {
-         if (is_array($curl = curl_version())) {
-             $curl = $curl['version'];
-@@ -1713,6 +1731,7 @@
-             $curl = '0';
-         }
-         return $curl;
-+    	return null;
++    {
++        $curl = curl_version();
++        if (is_array($curl)) {
++            return $curl['version'];
++        }
++        return '0';
      }
  
      /**
-@@ -1722,7 +1741,7 @@
+@@ -1722,7 +1739,7 @@
       * @param string $data Data to strip comments from
       * @return string Comment stripped string
       */
@@ -351,7 +356,7 @@
      {
          // trigger_error(sprintf('Using method "' . __METHOD__ . '" is deprecated since SimplePie 1.9.'), \E_USER_DEPRECATED);
  
-@@ -1736,15 +1755,17 @@
+@@ -1736,15 +1753,17 @@
              }
          }
          return $output . $data;
@@ -370,7 +375,7 @@
      }
  
      /**
-@@ -1754,12 +1775,13 @@
+@@ -1754,12 +1773,13 @@
       * @param string $data Input data
       * @return string Output data
       */
@@ -385,7 +390,7 @@
      }
  
      /**
-@@ -1769,7 +1791,7 @@
+@@ -1769,7 +1789,7 @@
       * @param string $string Data to strip comments from
       * @return string Comment stripped string
       */
@@ -394,7 +399,7 @@
      {
          // trigger_error(sprintf('Using method "' . __METHOD__ . '" is deprecated since SimplePie 1.9.'), \E_USER_DEPRECATED);
  
-@@ -1811,25 +1833,27 @@
+@@ -1811,25 +1831,27 @@
          $output .= substr($string, $position);
  
          return $output;
@@ -424,7 +429,7 @@
      {
          if (isset($attribs['']['mode']) && strtolower(trim($attribs['']['mode'])) === 'base64') {
              $mode = \SimplePie\SimplePie::CONSTRUCT_BASE64;
-@@ -1856,13 +1880,14 @@
+@@ -1856,13 +1878,14 @@
          }
  
          return \SimplePie\SimplePie::CONSTRUCT_TEXT | $mode;
@@ -440,7 +445,7 @@
      {
          if (isset($attribs['']['type'])) {
              switch (strtolower(trim($attribs['']['type']))) {
-@@ -1880,13 +1905,14 @@
+@@ -1880,13 +1903,14 @@
              }
          }
          return \SimplePie\SimplePie::CONSTRUCT_TEXT;
@@ -456,7 +461,7 @@
      {
          if (isset($attribs['']['type'])) {
              $type = strtolower(trim($attribs['']['type']));
-@@ -1908,20 +1934,22 @@
+@@ -1908,20 +1932,22 @@
          }
  
          return \SimplePie\SimplePie::CONSTRUCT_TEXT;
@@ -483,7 +488,7 @@
      {
          $space_characters = "\x20\x09\x0A\x0B\x0C\x0D";
          $string_length = strlen($string);
-@@ -1937,6 +1965,7 @@
+@@ -1937,6 +1963,7 @@
          }
  
          return $tokens;
@@ -491,7 +496,7 @@
      }
  
      /**
-@@ -1946,7 +1975,7 @@
+@@ -1946,7 +1973,7 @@
       * @param int $codepoint Unicode codepoint
       * @return string|false UTF-8 character
       */
@@ -500,7 +505,7 @@
      {
          if ($codepoint < 0) {
              return false;
-@@ -1962,6 +1991,7 @@
+@@ -1962,6 +1989,7 @@
  
          // U+FFFD REPLACEMENT CHARACTER
          return "\xEF\xBF\xBD";
@@ -508,7 +513,7 @@
      }
  
      /**
-@@ -1975,7 +2005,7 @@
+@@ -1975,7 +2003,7 @@
       * @param string $str The input string.
       * @return array<string, array<string|null>>
       */
@@ -517,7 +522,7 @@
      {
          // trigger_error(sprintf('Using method "' . __METHOD__ . '" is deprecated since SimplePie 1.9.'), \E_USER_DEPRECATED);
  
-@@ -1992,6 +2022,7 @@
+@@ -1992,6 +2020,7 @@
          }
  
          return $return;
@@ -525,7 +530,7 @@
      }
  
      /**
-@@ -2002,7 +2033,7 @@
+@@ -2002,7 +2031,7 @@
       * @param \SimplePie\Registry $registry Class registry
       * @return array<string> Possible encodings
       */
@@ -534,7 +539,7 @@
      {
          // UTF-32 Big Endian BOM
          if (substr($data, 0, 4) === "\x00\x00\xFE\xFF") {
-@@ -2029,7 +2060,7 @@
+@@ -2029,7 +2058,7 @@
              if ($pos = strpos($data, "\x00\x00\x00\x3F\x00\x00\x00\x3E")) {
                  $parser = $registry->create(Parser::class, [Misc::change_encoding(substr($data, 20, $pos - 20), 'UTF-32BE', 'UTF-8')]);
                  if ($parser->parse()) {
@@ -543,7 +548,7 @@
                  }
              }
              $encoding[] = 'UTF-32BE';
-@@ -2039,7 +2070,7 @@
+@@ -2039,7 +2068,7 @@
              if ($pos = strpos($data, "\x3F\x00\x00\x00\x3E\x00\x00\x00")) {
                  $parser = $registry->create(Parser::class, [Misc::change_encoding(substr($data, 20, $pos - 20), 'UTF-32LE', 'UTF-8')]);
                  if ($parser->parse()) {
@@ -552,7 +557,7 @@
                  }
              }
              $encoding[] = 'UTF-32LE';
-@@ -2049,7 +2080,7 @@
+@@ -2049,7 +2078,7 @@
              if ($pos = strpos($data, "\x00\x3F\x00\x3E")) {
                  $parser = $registry->create(Parser::class, [Misc::change_encoding(substr($data, 20, $pos - 10), 'UTF-16BE', 'UTF-8')]);
                  if ($parser->parse()) {
@@ -561,7 +566,7 @@
                  }
              }
              $encoding[] = 'UTF-16BE';
-@@ -2059,7 +2090,7 @@
+@@ -2059,7 +2088,7 @@
              if ($pos = strpos($data, "\x3F\x00\x3E\x00")) {
                  $parser = $registry->create(Parser::class, [Misc::change_encoding(substr($data, 20, $pos - 10), 'UTF-16LE', 'UTF-8')]);
                  if ($parser->parse()) {
@@ -570,7 +575,7 @@
                  }
              }
              $encoding[] = 'UTF-16LE';
-@@ -2069,7 +2100,7 @@
+@@ -2069,7 +2098,7 @@
              if ($pos = strpos($data, "\x3F\x3E")) {
                  $parser = $registry->create(Parser::class, [substr($data, 5, $pos - 5)]);
                  if ($parser->parse()) {
@@ -579,7 +584,7 @@
                  }
              }
              $encoding[] = 'UTF-8';
-@@ -2079,19 +2110,20 @@
+@@ -2079,19 +2108,20 @@
              $encoding[] = 'UTF-8';
          }
          return $encoding;
@@ -602,7 +607,7 @@
  
          $body = <<<JS
  function embed_quicktime(type, bgcolor, width, height, link, placeholder, loop) {
-@@ -2116,6 +2148,7 @@
+@@ -2116,6 +2146,7 @@
  }
  JS;
          echo $body;
@@ -610,7 +615,7 @@
      }
  
      /**
-@@ -2126,7 +2159,7 @@
+@@ -2126,7 +2157,7 @@
       *
       * @return int
       */
@@ -619,7 +624,7 @@
      {
          if (self::$SIMPLEPIE_BUILD !== null) {
              return self::$SIMPLEPIE_BUILD;
-@@ -2138,7 +2171,7 @@
+@@ -2138,7 +2169,7 @@
  
              return self::$SIMPLEPIE_BUILD;
          } elseif (file_exists($root . '/src')) {
@@ -628,7 +633,7 @@
              foreach (glob($root . '/src/*.php') ?: [] as $file) {
                  if (($mtime = filemtime($file)) > $time) {
                      $time = $mtime;
-@@ -2153,6 +2186,7 @@
+@@ -2153,6 +2184,7 @@
          self::$SIMPLEPIE_BUILD = (int) filemtime(__FILE__);
  
          return self::$SIMPLEPIE_BUILD;
@@ -636,7 +641,7 @@
      }
  
      /**
-@@ -2160,9 +2194,10 @@
+@@ -2160,9 +2192,10 @@
       *
       * @return string
       */
@@ -648,7 +653,7 @@
      }
  
      /**
-@@ -2170,7 +2205,7 @@
+@@ -2170,7 +2203,7 @@
       *
       * @return string
       */
@@ -657,7 +662,7 @@
      {
          $info = 'SimplePie ' . \SimplePie\SimplePie::VERSION . ' Build ' . static::get_build() . "\n";
          $info .= 'PHP ' . PHP_VERSION . "\n";
-@@ -2183,7 +2218,7 @@
+@@ -2183,7 +2216,7 @@
          $info .= "Extensions:\n";
          $extensions = ['pcre', 'curl', 'zlib', 'mbstring', 'iconv', 'xmlreader', 'xml'];
          foreach ($extensions as $ext) {
@@ -666,7 +671,7 @@
                  $info .= "    $ext loaded\n";
                  switch ($ext) {
                      case 'pcre':
-@@ -2197,7 +2232,7 @@
+@@ -2197,7 +2230,7 @@
                          $info .= '      Version ' . ICONV_VERSION . "\n";
                          break;
                      case 'xml':
@@ -675,7 +680,7 @@
                          break;
                  }
              } else {
-@@ -2205,15 +2240,17 @@
+@@ -2205,15 +2238,17 @@
              }
          }
          return $info;
@@ -694,7 +699,7 @@
      }
  
      /**
-@@ -2221,13 +2258,14 @@
+@@ -2221,13 +2256,14 @@
       * @param string $url the URL to sanitize.
       * @return string the same URL without HTTP credentials.
       */

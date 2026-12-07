@@ -25,17 +25,6 @@
  
  		foreach ( $group_keys as $group ) {
  			$map->groups .= "{$group}\x00";
-@@ -352,8 +352,8 @@
- 			foreach ( $groups[ $group ] as $group_word ) {
- 				list( $word, $mapping ) = $group_word;
- 
--				$word_length    = pack( 'C', strlen( $word ) );
--				$mapping_length = pack( 'C', strlen( $mapping ) );
-+				$word_length    = \wp_aot_pack( 'C', array( strlen( $word ) ));
-+				$mapping_length = \wp_aot_pack( 'C', array( strlen( $mapping ) ));
- 				$group_string  .= "{$word_length}{$word}{$mapping_length}{$mapping}";
- 			}
- 
 @@ -385,7 +385,7 @@
  	 *
  	 * @return WP_Token_Map Map with precomputed data loaded.

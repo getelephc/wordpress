@@ -50,5 +50,5 @@ if [[ "$mode" == --check ]]; then
 fi
 python3 "$root/scripts/wordpress-link.py" --compiler "$compiler" --entry "$out/$entry.php" -- \
     build --php-version 8.4 --with-regex --ir-opt=off --gc-stats --heap-size=536870912 \
-    "${web_flags[@]}" --link sodium "$entry.php" 2>&1 | tee "$entry-build.log"
+    "${web_flags[@]}" --ini display_errors=stderr "$entry.php" 2>&1 | tee "$entry-build.log"
 printf 'Built elephc/build/full-source/%s\n' "$entry"

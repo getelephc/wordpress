@@ -12,8 +12,9 @@ HTTP rendering of the homepage, four seeded posts and five runtime documents.
 The HTTP entry uses the original initialization, Latest Posts block and post and
 content APIs with request isolation. Full theme request dispatch, administration,
 authentication, arbitrary plugins, persistent storage and network requests remain
-outside that proof. This includes original paths that need authentication cookie state, password
-hashing, some file/compression/XML operations or unrestricted introspection.
+outside that proof. This includes authentication cookie state, archive extraction,
+theme and personal-data export, some file and XML operations, and unrestricted
+introspection.
 Compiler traversal does not count these paths as executed native coverage.
 
 ## Explicit runtime fixtures
@@ -34,14 +35,26 @@ The [fixture directory](../../elephc/full-source/fixtures/) supplies:
   throw instead of returning invented values.
 
 The source, fixture and metadata hashes are verified during preparation. Original
-files under `upstream/` are never edited. Elephc v0.27.10 supplies the compiler
+files under `upstream/` are never edited. Elephc v0.27.11 supplies the compiler
 fixes upstream. Complete WordPress compatibility changes are in
 [`patches/full-source/`](../../patches/full-source/README.md).
 
 ## Bounded native replacements
 
+The SDK provides Sodium and `pack()`. The crypto controls exercise the SDK's
+Sodium calls, and the complete token map control covers its original `pack()`
+length writes. The binary fixture continues to provide `unpack()`.
+
+WordPress password functions call the SDK provider with checked array options
+from the original filters. The bootstrap probe covers a Unicode password,
+the `$wp` bcrypt prefix, unprefixed bcrypt compatibility, wrong passwords and
+rehash decisions when the cost changes. The ZIP probe writes a local archive,
+checks it with `wp_zip_file_is_valid()` and reads back the original entry bytes.
+PclZip fallback errors remain subject to the existing native API boundaries.
+
 `uniqid` uses the native microsecond clock and CSPRNG with the PHP 8.4 timestamp
-and optional decimal entropy format. Its pinned source identity is recorded in
+and optional decimal entropy format through the local `wp_aot_uniqid()` helper.
+Its pinned source identity is recorded in
 the API manifest. Controls compare deterministic formatting and generated value
 invariants. Prefixes are NUL-free strings and the entropy flag is Boolean; weak
 argument coercion, thread-local parity and the PHP fallback after CSPRNG failure

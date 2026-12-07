@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <strong>WordPress 7.1.4 &middot; 1,103 WordPress patches &middot; 15 runtime fixtures &middot; Elephc 0.27.10 &middot; native web and CLI</strong>
+  <strong>WordPress 7.1.4 &middot; 1,103 WordPress patches &middot; 15 runtime fixtures &middot; Elephc 0.27.11 &middot; native web and CLI</strong>
 </p>
 
 <p align="center">
@@ -44,9 +44,9 @@
   1,512 PHP files. Preparation verifies the complete inventory and applies the
   [patch manifest](patches/full-source/manifest.json), which records original,
   patch and resulting file checksums for each target.
-- The native CLI bootstrap registers 116 core blocks and matches the original
-  PHP result, including 109 original theme pattern hashes. A separate source-only
-  export verified the PHP references and native controls.
+- The native CLI bootstrap registers 116 core blocks and matches all 109
+  original theme pattern hashes and five runtime documents. It also checks
+  WordPress bcrypt hashing and local ZIP validation against original PHP.
 - The HTTP fixture serves `/` and `/index.php` on port 9000. The homepage uses
   Gutenberg's Latest Posts block to list four English demo posts. WordPress
   generates the links as `/?p=<id>` and loads each article from SQLite. Post
@@ -54,6 +54,7 @@
   All 23 native HTTP checks passed against the stock PHP reference and the
   expected HTTP boundaries.
 - All 47 native control groups passed 230,504 comparisons in each IR mode.
+  The IR-off run used an export of the maintained sources.
   The [verification snapshot](docs/elephc/full-source-status.json) records the
   compiler, build and test identities.
 
@@ -90,26 +91,26 @@ Run directly on a Linux x86_64 host with the following tools and libraries.
   The published Linux SDK was built on glibc 2.35.
 - LLVM `ld.lld` on `PATH`, or its executable selected with `WORDPRESS_LLD`.
   The build can also discover `rust-lld` through an active `rustc` on `PATH`.
-- The libsodium development library and headers available to the linker.
-- PHP 8.4 or newer with PDO SQLite and mbstring for the reference checks.
+- CMake for the managed libzip build. Elephc builds the locked Sodium and ZIP
+  libraries alongside the other native dependencies.
+- PHP 8.4 or newer with PDO SQLite, mbstring and ZIP for the reference checks.
 - GitHub CLI for downloading the Elephc SDK. Internet access is needed for
   the pinned WordPress archive and locked native packages.
 
-Use the official [Elephc v0.27.10 release](https://github.com/illegalstudio/elephc/releases/tag/v0.27.10).
-It contains the WordPress compiler fixes from
-[PR #2549](https://github.com/illegalstudio/elephc/pull/2549).
+Use the official [Elephc v0.27.11 release](https://github.com/illegalstudio/elephc/releases/tag/v0.27.11).
+It supplies Sodium, the bcrypt password provider, `ZipArchive` and `pack()`.
 [Toolchain provenance](elephc/full-source/toolchain.json) records the published
 archive, executable, runtime bridges, tag and release build revision.
 
 ```bash
-sdk="$PWD/elephc/build/full-source/sdk-release"
+sdk="$PWD/elephc/build/full-source/sdk-release-v0.27.11"
 mkdir -p "$sdk"
-gh release download v0.27.10 --repo illegalstudio/elephc \
-  --pattern 'elephc-v0.27.10-x86_64-unknown-linux-gnu.tar.gz*' --dir "$sdk"
+gh release download v0.27.11 --repo illegalstudio/elephc \
+  --pattern 'elephc-v0.27.11-x86_64-unknown-linux-gnu.tar.gz*' --dir "$sdk"
 (
   cd "$sdk"
-  sha256sum --check elephc-v0.27.10-x86_64-unknown-linux-gnu.tar.gz.sha256
-  tar -xzf elephc-v0.27.10-x86_64-unknown-linux-gnu.tar.gz
+  sha256sum --check elephc-v0.27.11-x86_64-unknown-linux-gnu.tar.gz.sha256
+  tar -xzf elephc-v0.27.11-x86_64-unknown-linux-gnu.tar.gz
 )
 export ELEPHC_BIN="$sdk/elephc"
 ./scripts/build-wordpress.sh --web
@@ -122,7 +123,7 @@ locked native dependencies. It compiles with `--php-version 8.4`, `--web` and
 Generated sources, reports and binaries go under `elephc/build/full-source/`.
 `elephc` on `PATH` also works when it belongs to the complete SDK.
 
-The recorded web build took about 49 minutes and produced a 2.21 GB executable.
+The recorded web build took about 43 minutes and produced a 2.24 GB executable.
 Budget about 35 GiB of compiler memory and enough disk space for 17.7 GB of
 assembly plus linker intermediates. Cold native dependency setup can add several
 minutes.

@@ -605,7 +605,7 @@ namespace WpOrg\Requests\Cookie {final class Jar {public function __construct(){
         (OUT / f"reference-{name}.php").write_text(reference + cases)
         expected = run([php, "-d", "display_errors=stderr", "-d", "zend.assertions=1", "-d", "assert.exception=1", str(OUT / f"reference-{name}.php")])
         php_version = "8.5" if name == "walker" else "8.4"
-        log = run([compiler, "build", *ir_flags, "--php-version", php_version, "--with-regex", "--link", "sodium", f"control-{name}.php"])
+        log = run([compiler, "build", *ir_flags, "--php-version", php_version, "--with-regex", "--ini", "display_errors=stderr", f"control-{name}.php"])
         (OUT / f"control-{name}.log").write_bytes(log)
         actual = run([str(OUT / f"control-{name}")], timeout=10)
         expected_value = json.loads(expected)

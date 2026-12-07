@@ -221,17 +221,6 @@
  	fclose( $file );
  
  	/*
-@@ -541,8 +546,8 @@
- 		wp_delete_file( $archive_pathname );
- 	}
- 
--	$zip = new ZipArchive();
--	if ( true === $zip->open( $archive_pathname, ZipArchive::CREATE ) ) {
-+	$zip = \wp_aot_native_new('ZipArchive', array());
-+	if ( true === $zip->open( $archive_pathname, \wp_aot_metadata_constant('ZipArchive::CREATE') ) ) {
- 		if ( ! $zip->addFile( $json_report_pathname, 'export.json' ) ) {
- 			$error = __( 'Unable to archive the personal data export file (JSON format).' );
- 		}
 @@ -581,6 +586,7 @@
  	if ( $error ) {
  		wp_send_json_error( $error );

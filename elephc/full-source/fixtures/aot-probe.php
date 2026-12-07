@@ -57,6 +57,59 @@ $wp_plugin_paths = array();
 require __DIR__ . '/wp-load.php';
 require_once ABSPATH . 'wp-includes/class-wp-image-editor.php';
 require_once ABSPATH . 'wp-admin/includes/image-edit.php';
+require_once ABSPATH . 'wp-admin/includes/file.php';
+
+function wp_aot_probe_bcrypt_options(): array { return array('cost' => 4); }
+function wp_aot_probe_bcrypt_rehash_options(): array { return array('cost' => 5); }
+
+function wp_aot_probe_password_hashing(): array {
+    $password = 'Caffè e tè 漢字';
+    add_filter('wp_hash_password_options', 'wp_aot_probe_bcrypt_options');
+    try {
+        $prefixed = wp_hash_password($password);
+        $bare = password_hash($password, PASSWORD_BCRYPT, array('cost' => 4));
+        $checks = array(
+            'prefixed_format' => str_starts_with($prefixed, '$wp$2y$04$'),
+            'prefixed_verifies' => true === wp_check_password($password, $prefixed),
+            'wrong_password_rejected' => false === wp_check_password('wrong', $prefixed),
+            'unprefixed_verifies' => true === wp_check_password($password, $bare),
+            'unprefixed_needs_rehash' => true === wp_password_needs_rehash($bare),
+            'same_cost_current' => false === wp_password_needs_rehash($prefixed),
+        );
+    } finally {
+        remove_filter('wp_hash_password_options', 'wp_aot_probe_bcrypt_options');
+    }
+    add_filter('wp_hash_password_options', 'wp_aot_probe_bcrypt_rehash_options');
+    try {
+        $checks['changed_cost_needs_rehash'] = true === wp_password_needs_rehash($prefixed);
+    } finally {
+        remove_filter('wp_hash_password_options', 'wp_aot_probe_bcrypt_rehash_options');
+    }
+    return $checks;
+}
+
+function wp_aot_probe_zip_validation(): array {
+    $file = tempnam(sys_get_temp_dir(), 'wp-aot-zip-');
+    if ($file === false) throw new RuntimeException('Unable to allocate the archive fixture.');
+    try {
+        $archive = new ZipArchive();
+        if ($archive->open($file, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('Unable to open the archive fixture for writing.');
+        }
+        $content = "Caffè e tè 漢字\n";
+        $written = $archive->addFromString('templates/index.html', $content);
+        $closed = $archive->close();
+        $valid = wp_zip_file_is_valid($file);
+        if ($archive->open($file, ZipArchive::CHECKCONS) !== true) {
+            throw new RuntimeException('Unable to reopen the archive fixture.');
+        }
+        $matches = $archive->getFromName('templates/index.html') === $content;
+        $archive->close();
+        return array('written' => $written, 'closed' => $closed, 'valid' => $valid, 'content_matches' => $matches);
+    } finally {
+        unlink($file);
+    }
+}
 
 class WordPressHistoryEditor extends WP_Image_Editor {
     public array $trace = array();
@@ -758,6 +811,8 @@ echo json_encode( array(
     'theme_directories' => array('forced' => $theme_scan_names, 'cached' => $theme_cached_names),
     'user_iterator_validation' => $user_iterator_validation,
     'password_validation' => $password_validation,
+    'password_hashing' => wp_aot_probe_password_hashing(),
+    'zip_validation' => wp_aot_probe_zip_validation(),
     'registration_validation' => $registration_validation,
     'comments_template_early_return' => $comments_template_early_return,
     'bookmark_globals' => $bookmark_globals,

@@ -85,7 +85,7 @@ def main():
             source += f"require __DIR__ . '/../../../../tests/full-source/{args.component}-cases.php';\n"
             (work / f"{label}.php").write_text(source)
         expected = run([os.environ.get("PHP_BIN", "php"), str(work / "reference.php")])
-        command = [compiler, "build", "--php-version", "8.4", "--with-regex", "--link", "sodium", str(work / "native.php")]
+        command = [compiler, "build", "--php-version", "8.4", "--with-regex", "--ini", "display_errors=stderr", str(work / "native.php")]
         if os.environ.get("ELEPHC_IR_OPT") == "off":
             command.insert(2, "--ir-opt=off")
         run(command)

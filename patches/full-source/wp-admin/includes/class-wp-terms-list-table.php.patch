@@ -274,7 +274,25 @@
  		$count = number_format_i18n( $tag->count );
  
  		$tax = get_taxonomy( $this->screen->taxonomy );
-@@ -620,13 +636,14 @@
+@@ -602,13 +618,12 @@
+ 			return $count;
+ 		}
+ 
++		$args = \wp_aot_empty_request_map();
+ 		if ( $tax->query_var ) {
+-			$args = array( $tax->query_var => $tag->slug );
++			$args[ $tax->query_var ] = $tag->slug;
+ 		} else {
+-			$args = array(
+-				'taxonomy' => $tax->name,
+-				'term'     => $tag->slug,
+-			);
++			$args['taxonomy'] = $tax->name;
++			$args['term']     = $tag->slug;
+ 		}
+ 
+ 		if ( 'post' !== $this->screen->post_type ) {
+@@ -620,13 +635,14 @@
  		}
  
  		return "<a href='" . esc_url( add_query_arg( $args, 'edit.php' ) ) . "'>$count</a>";
@@ -290,7 +308,7 @@
  		$count = number_format_i18n( $tag->count );
  
  		if ( $count ) {
-@@ -634,6 +651,7 @@
+@@ -634,6 +650,7 @@
  		}
  
  		return $count;
@@ -298,7 +316,7 @@
  	}
  
  	/**
-@@ -643,7 +661,7 @@
+@@ -643,7 +660,7 @@
  	 * @param string  $column_name Name of the column.
  	 * @return string
  	 */
@@ -307,7 +325,7 @@
  		// Restores the more descriptive, specific name for use within this method.
  		$tag = $item;
  
-@@ -665,6 +683,7 @@
+@@ -665,6 +682,7 @@
  		 * @param int    $term_id     Term ID.
  		 */
  		return apply_filters( "manage_{$this->screen->taxonomy}_custom_column", '', $column_name, $tag->term_id );
@@ -315,7 +333,7 @@
  	}
  
  	/**
-@@ -672,37 +691,45 @@
+@@ -672,37 +690,45 @@
  	 *
  	 * @since 3.1.0
  	 */
@@ -371,7 +389,7 @@
  			$core_columns = array(
  				'cb'          => true,
  				'description' => true,
-@@ -721,18 +748,27 @@
+@@ -721,18 +747,27 @@
  				/** This action is documented in wp-admin/includes/class-wp-posts-list-table.php */
  				do_action( 'quick_edit_custom_box', $column_name, 'edit-tags', $this->screen->taxonomy );
  			}
@@ -408,7 +426,7 @@
  				wp_admin_notice(
  					'<p class="error"></p>',
  					array(
-@@ -741,15 +777,16 @@
+@@ -741,15 +776,16 @@
  						'paragraph_wrap'     => false,
  					)
  				);
@@ -428,7 +446,7 @@
  	}
  
  	/**
-@@ -763,8 +800,9 @@
+@@ -763,8 +799,9 @@
  	 * @param WP_Term $term Term object.
  	 * @return string The term name.
  	 */
